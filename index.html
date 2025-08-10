@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Management System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome CDN for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <style>
+      /* Custom styles for scrollbar if needed, but Tailwind handles most */
+      body {
+        font-family: "Inter", sans-serif;
+        /* Default light mode background */
+        background-color: #f8f8f8; /* A very light gray */
+        color: #333; /* Default text color */
+      }
+      /* Dark mode specific styles */
+      body.dark {
+        background-color: #1a202c; /* dark gray from Tailwind's default config */
+        color: #e2e8f0; /* light gray for text */
+      }
+      /* Custom modal styles */
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+      .modal-content {
+        background-color: white;
+        padding: 2rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        max-width: 400px;
+        width: 90%;
+        text-align: center;
+      }
+      /* Dark mode specific for modal content */
+      body.dark .modal-content {
+        background-color: #2d3748; /* dark gray */
+        color: #e2e8f0; /* light gray text */
+      }
+      .message-box {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.375rem;
+        font-weight: 500;
+        z-index: 1000;
+        transition: opacity 0.3s ease-in-out;
+        opacity: 0;
+        pointer-events: none; /* Allows clicks through when hidden */
+      }
+      .message-box.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .message-box.success {
+        background-color: #d1fae5; /* green-100 */
+        color: #065f46; /* green-800 */
+      }
+      .message-box.error {
+        background-color: #fee2e2; /* red-100 */
+        color: #991b1b; /* red-800 */
+      }
+      /* Dark mode specific for message box */
+      body.dark .message-box.success {
+        background-color: #2f855a; /* darker green */
+        color: #f0fff4; /* lighter green text */
+      }
+      body.dark .message-box.error {
+        background-color: #9b2c2c; /* darker red */
+        color: #fed7d7; /* lighter red text */
+      }
+    </style>
+    <script>
+      // Configure Tailwind to support dark mode with a class
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              indigo: {
+                600: "#4f46e5",
+                700: "#4338ca",
+              },
+              purple: {
+                500: "#8b5cf6",
+              },
+              gray: {
+                100: "#f7f7f7", // Light mode body bg
+                50: "#fafafa",
+                300: "#d1d5db",
+                400: "#9ca3af",
+                500: "#6b7280",
+                600: "#4b5563",
+                700: "#374151",
+                800: "#1f2937",
+                900: "#111827",
+                // Dark mode specific grays
+                "dark-body": "#1a202c",
+                "dark-card": "#2d3748",
+                "dark-text": "#e2e8f0",
+              },
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body class="bg-gray-100 min-h-screen flex items-center justify-center py-10">
+    <div
+      class="container mx-auto p-4 md:p-8 bg-white rounded-lg shadow-xl max-w-7xl w-full dark:bg-gray-800 dark:text-gray-dark-text"
+    >
+      <!-- Header -->
+      <div
+        class="bg-indigo-600 text-white p-4 rounded-t-lg text-center mb-8 shadow-md dark:bg-indigo-700"
+      >
+        <h1 class="text-3xl font-bold">Employee Management</h1>
+        <!-- Theme Toggle Button -->
+        <button
+          title="button"
+          id="themeToggle"
+          class="absolute top-4 right-4 p-2 rounded-full bg-white text-gray-800 dark:bg-gray-700 dark:text-white shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+        >
+          <i class="fas fa-sun text-lg" id="themeIcon"></i>
+        </button>
+      </div>
+
+      <!-- CRUD Form and Search -->
+      <div
+        class="mb-8 p-6 bg-gray-50 rounded-lg shadow-inner dark:bg-gray-900 dark:text-gray-dark-text"
+      >
+        <h2
+          class="text-2xl font-semibold text-gray-800 mb-4 text-center dark:text-gray-dark-text"
+        >
+          Manage Employees
+        </h2>
+
+        <!-- Employee Form -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label
+              for="employeeName"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-dark-text"
+              >Name</label
+            >
+            <input
+              type="text"
+              id="employeeName"
+              placeholder="Enter name"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-dark-text"
+            />
+          </div>
+          <div>
+            <label
+              for="employeeEmail"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-dark-text"
+              >Email</label
+            >
+            <input
+              type="email"
+              id="employeeEmail"
+              placeholder="Enter email"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-dark-text"
+            />
+          </div>
+          <div>
+            <label
+              for="employeePhone"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-dark-text"
+              >Phone</label
+            >
+            <input
+              type="tel"
+              id="employeePhone"
+              placeholder="Enter phone"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-dark-text"
+            />
+          </div>
+          <div>
+            <label
+              for="employeeSalary"
+              class="block text-sm font-medium text-gray-700 dark:text-gray-dark-text"
+              >Salary</label
+            >
+            <input
+              type="text"
+              id="employeeSalary"
+              placeholder="Enter salary"
+              class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-dark-text"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4 justify-center mb-6">
+          <button
+            id="addUpdateBtn"
+            onclick="addUpdateEmployee()"
+            class="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-md shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-300"
+          >
+            Add Employee
+          </button>
+          <button
+            onclick="clearForm()"
+            class="px-6 py-3 bg-gray-300 text-gray-800 font-semibold rounded-md shadow-lg hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition duration-300 dark:bg-gray-700 dark:text-gray-dark-text dark:hover:bg-gray-600"
+          >
+            Clear Form
+          </button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="mb-4">
+          <label
+            for="searchInput"
+            class="block text-sm font-medium text-gray-700 dark:text-gray-dark-text"
+            >Search Employees</label
+          >
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search by name, email, or ID..."
+            onkeyup="searchEmployees()"
+            class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-dark-text"
+          />
+        </div>
+      </div>
+
+      <!-- Employees List -->
+      <div
+        class="list bg-purple-500 text-white mb-8 text-center p-3 rounded-lg shadow-md dark:bg-purple-700"
+      >
+        <h1 class="text-2xl font-bold">Current Employees</h1>
+      </div>
+
+      <div
+        id="emp"
+        class="employees grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+      >
+        <!-- Employee cards will be dynamically loaded here -->
+      </div>
+    </div>
+
+    <!-- Custom Modal for Confirmation -->
+    <div id="customConfirmModal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <p id="modalMessage" class="text-lg font-medium mb-6"></p>
+        <div class="flex justify-center space-x-4">
+          <button
+            id="modalConfirmBtn"
+            class="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+          >
+            Confirm
+          </button>
+          <button
+            id="modalCancelBtn"
+            class="px-6 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Message Box for Alerts -->
+    <div id="messageBox" class="message-box"></div>
+
+    <script>
+      // Initial employee data
+      let employees = [
+        {
+          id: 1,
+          name: "Ibrahim Hassan",
+          email: "ibrahim.hassan@example.com",
+          phone: "01031071411",
+          salary: "5000$",
+        },
+        {
+          id: 2,
+          name: "Sara Ahmed",
+          email: "sara.ahmed@example.com",
+          phone: "01031071412",
+          salary: "5200$",
+        },
+        {
+          id: 3,
+          name: "Mohamed Ali",
+          email: "mohamed.ali@example.com",
+          phone: "01031071413",
+          salary: "4800$",
+        },
+        {
+          id: 4,
+          name: "Fatma Youssef",
+          email: "fatma.youssef@example.com",
+          phone: "01031071414",
+          salary: "5100$",
+        },
+        {
+          id: 5,
+          name: "Omar Khaled",
+          email: "omar.khaled@example.com",
+          phone: "01031071415",
+          salary: "5300$",
+        },
+        {
+          id: 6,
+          name: "Layla Samir",
+          email: "layla.samir@example.com",
+          phone: "01031071416",
+          salary: "4950$",
+        },
+        {
+          id: 7,
+          name: "Hassan Mostafa",
+          email: "hassan.mostafa@example.com",
+          phone: "01031071417",
+          salary: "5050$",
+        },
+        {
+          id: 8,
+          name: "Mona Adel",
+          email: "mona.adel@example.com",
+          phone: "01031071418",
+          salary: "5150$",
+        },
+        {
+          id: 9,
+          name: "Youssef Nabil",
+          email: "youssef.nabil@example.com",
+          phone: "01031071419",
+          salary: "5400$",
+        },
+        {
+          id: 10,
+          name: "Nourhan Tarek",
+          email: "nourhan.tarek@example.com",
+          phone: "01031071420",
+          salary: "5000$",
+        },
+        {
+          id: 11,
+          name: "Kareem Fathy",
+          email: "kareem.fathy@gmail.com",
+          phone: "01555825248",
+          salary: "3000$",
+        },
+      ];
+
+      // Track the ID of the employee being edited
+      let currentEditingId = null;
+      // Determine the next available ID for new employees
+      let nextId =
+        employees.length > 0
+          ? Math.max(...employees.map((emp) => emp.id)) + 1
+          : 1;
+
+      // Get DOM elements
+      const empListDiv = document.getElementById("emp");
+      const employeeNameInput = document.getElementById("employeeName");
+      const employeeEmailInput = document.getElementById("employeeEmail");
+      const employeePhoneInput = document.getElementById("employeePhone");
+      const employeeSalaryInput = document.getElementById("employeeSalary");
+      const addUpdateBtn = document.getElementById("addUpdateBtn");
+      const searchInput = document.getElementById("searchInput");
+
+      // Modal elements
+      const customConfirmModal = document.getElementById("customConfirmModal");
+      const modalMessage = document.getElementById("modalMessage");
+      const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+      const modalCancelBtn = document.getElementById("modalCancelBtn");
+      let confirmCallback = null; // To store the callback for the modal confirmation
+
+      // Message box element
+      const messageBox = document.getElementById("messageBox");
+      let messageTimeoutId = null;
+
+      // Theme toggle elements
+      const themeToggle = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const body = document.body;
+
+      /**
+       * Initializes the theme based on localStorage or system preference.
+       */
+      function initializeTheme() {
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+        const savedTheme = localStorage.getItem("theme");
+
+        if (savedTheme === "dark" || (savedTheme === null && prefersDark)) {
+          body.classList.add("dark");
+          themeIcon.classList.remove("fa-sun");
+          themeIcon.classList.add("fa-moon");
+        } else {
+          body.classList.remove("dark");
+          themeIcon.classList.remove("fa-moon");
+          themeIcon.classList.add("fa-sun");
+        }
+      }
+
+      /**
+       * Toggles between light and dark themes.
+       */
+      function toggleTheme() {
+        if (body.classList.contains("dark")) {
+          body.classList.remove("dark");
+          localStorage.setItem("theme", "light");
+          themeIcon.classList.remove("fa-moon");
+          themeIcon.classList.add("fa-sun");
+        } else {
+          body.classList.add("dark");
+          localStorage.setItem("theme", "dark");
+          themeIcon.classList.remove("fa-sun");
+          themeIcon.classList.add("fa-moon");
+        }
+      }
+
+      /**
+       * Displays a custom message box instead of window.alert().
+       * @param {string} message - The message to display.
+       * @param {string} type - The type of message ('success' or 'error').
+       */
+      function showMessageBox(message, type) {
+        messageBox.textContent = message;
+        messageBox.className = "message-box show"; // Reset classes and add 'show'
+        if (type) {
+          messageBox.classList.add(type);
+        }
+
+        if (messageTimeoutId) {
+          clearTimeout(messageTimeoutId);
+        }
+        messageTimeoutId = setTimeout(() => {
+          messageBox.classList.remove("show");
+        }, 3000); // Hide after 3 seconds
+      }
+
+      /**
+       * Shows a custom confirmation modal instead of window.confirm().
+       * @param {string} message - The message to display in the modal.
+       * @param {function} callback - The function to call when the user confirms/cancels.
+       */
+      function showCustomConfirm(message, callback) {
+        modalMessage.textContent = message;
+        customConfirmModal.classList.remove("hidden"); // Show the modal
+        confirmCallback = callback; // Store the callback
+
+        modalConfirmBtn.onclick = () => {
+          customConfirmModal.classList.add("hidden");
+          if (confirmCallback) confirmCallback(true);
+        };
+
+        modalCancelBtn.onclick = () => {
+          customConfirmModal.classList.add("hidden");
+          if (confirmCallback) confirmCallback(false);
+        };
+      }
+
+      /**
+       * Displays the current list of employees in the DOM.
+       * @param {Array} employeesToDisplay - The array of employees to render. Defaults to the global 'employees' array.
+       */
+      function displayEmployees(employeesToDisplay = employees) {
+        empListDiv.innerHTML = ""; // Clear existing content
+
+        if (employeesToDisplay.length === 0) {
+          empListDiv.innerHTML =
+            '<p class="col-span-full text-center text-gray-600 dark:text-gray-dark-text text-lg">No employees found.</p>';
+          return;
+        }
+
+        employeesToDisplay.forEach((element) => {
+          const employeeCard = `
+                    <div class="employee p-6 text-center bg-white rounded-lg shadow-md hover:shadow-xl transition-all duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105
+                                dark:bg-gray-700 dark:text-gray-dark-text dark:hover:bg-gray-600">
+                        <h2 class="text-xl font-semibold text-gray-900 mb-2 dark:text-gray-dark-text">${element.name}</h2>
+                        <p class="text-gray-600 mb-1 dark:text-gray-dark-text">ID: <span class="font-medium">${element.id}</span></p>
+                        <p class="text-gray-600 mb-1 dark:text-gray-dark-text"><i class="fas fa-envelope text-indigo-500 mr-2"></i>${element.email}</p>
+                        <p class="text-gray-600 mb-1 dark:text-gray-dark-text"><i class="fas fa-phone text-indigo-500 mr-2"></i>${element.phone}</p>
+                        <p class="text-gray-700 font-bold text-lg mb-4 dark:text-gray-dark-text"><i class="fas fa-dollar-sign text-green-500 mr-2"></i>${element.salary}</p>
+                        <div class="flex justify-center space-x-3">
+                            <button onclick="editEmployee(${element.id})" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition duration-200">
+                                <i class="fas fa-edit mr-1"></i> Edit
+                            </button>
+                            <button onclick="removeEmployee(${element.id})" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition duration-200">
+                                <i class="fas fa-trash-alt mr-1"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+          empListDiv.innerHTML += employeeCard;
+        });
+      }
+
+      /**
+       * Validates the input fields.
+       * @returns {boolean} - True if all fields are valid, false otherwise.
+       */
+      function validateInput() {
+        if (
+          employeeNameInput.value.trim() === "" ||
+          employeeEmailInput.value.trim() === "" ||
+          employeePhoneInput.value.trim() === "" ||
+          employeeSalaryInput.value.trim() === ""
+        ) {
+          showMessageBox("All fields are required!", "error");
+          return false;
+        }
+        // Basic email validation
+        if (
+          !employeeEmailInput.value.includes("@") ||
+          !employeeEmailInput.value.includes(".")
+        ) {
+          showMessageBox("Please enter a valid email address!", "error");
+          return false;
+        }
+        // Basic salary validation (assuming it ends with $)
+        if (
+          !employeeSalaryInput.value.endsWith("$") ||
+          isNaN(parseFloat(employeeSalaryInput.value.slice(0, -1)))
+        ) {
+          showMessageBox(
+            'Salary must be a number ending with "$"! (e.g., "5000$")',
+            "error"
+          );
+          return false;
+        }
+        return true;
+      }
+
+      /**
+       * Adds a new employee or updates an existing one based on currentEditingId.
+       */
+      function addUpdateEmployee() {
+        if (!validateInput()) {
+          return;
+        }
+
+        const name = employeeNameInput.value.trim();
+        const email = employeeEmailInput.value.trim();
+        const phone = employeePhoneInput.value.trim();
+        const salary = employeeSalaryInput.value.trim();
+
+        if (currentEditingId !== null) {
+          // Update existing employee
+          const employeeIndex = employees.findIndex(
+            (emp) => emp.id === currentEditingId
+          );
+          if (employeeIndex !== -1) {
+            employees[employeeIndex] = {
+              id: currentEditingId,
+              name,
+              email,
+              phone,
+              salary,
+            };
+            showMessageBox("Employee updated successfully!", "success");
+          }
+        } else {
+          // Add new employee
+          const newEmployee = {
+            id: nextId++, // Assign unique ID and increment for next
+            name,
+            email,
+            phone,
+            salary,
+          };
+          employees.push(newEmployee);
+          showMessageBox("Employee added successfully!", "success");
+        }
+
+        displayEmployees(); // Re-render the list
+        clearForm(); // Clear form fields
+      }
+
+      /**
+       * Populates the form with employee data for editing.
+       * @param {number} id - The ID of the employee to edit.
+       */
+      function editEmployee(id) {
+        const employeeToEdit = employees.find((emp) => emp.id === id);
+        if (employeeToEdit) {
+          employeeNameInput.value = employeeToEdit.name;
+          employeeEmailInput.value = employeeToEdit.email;
+          employeePhoneInput.value = employeeToEdit.phone;
+          employeeSalaryInput.value = employeeToEdit.salary;
+          addUpdateBtn.textContent = "Update Employee";
+          addUpdateBtn.classList.remove("bg-indigo-600");
+          addUpdateBtn.classList.add("bg-green-600");
+          currentEditingId = id; // Store the ID of the employee being edited
+        }
+      }
+
+      /**
+       * Removes an employee from the list.
+       * @param {number} id - The ID of the employee to remove.
+       */
+      function removeEmployee(id) {
+        showCustomConfirm(
+          `Are you sure you want to delete employee with ID: ${id}?`,
+          (confirmed) => {
+            if (confirmed) {
+              employees = employees.filter((emp) => emp.id !== id);
+              displayEmployees(); // Re-render the list
+              showMessageBox("Employee deleted successfully!", "success");
+              clearForm(); // Clear form in case it was in edit mode
+            } else {
+              showMessageBox("Deletion cancelled.", "error");
+            }
+          }
+        );
+      }
+
+      /**
+       * Clears all input fields in the form and resets the add/update button.
+       */
+      function clearForm() {
+        employeeNameInput.value = "";
+        employeeEmailInput.value = "";
+        employeePhoneInput.value = "";
+        employeeSalaryInput.value = "";
+        addUpdateBtn.textContent = "Add Employee";
+        addUpdateBtn.classList.remove("bg-green-600");
+        addUpdateBtn.classList.add("bg-indigo-600");
+        currentEditingId = null; // Reset editing ID
+        searchInput.value = ""; // Clear search input
+        displayEmployees(); // Show full list
+      }
+
+      /**
+       * Filters employees based on search input and displays the results.
+       */
+      function searchEmployees() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        if (searchTerm === "") {
+          displayEmployees(); // Show all employees if search box is empty
+          return;
+        }
+
+        const filteredEmployees = employees.filter(
+          (emp) =>
+            emp.name.toLowerCase().includes(searchTerm) ||
+            emp.email.toLowerCase().includes(searchTerm) ||
+            emp.phone.toLowerCase().includes(searchTerm) || // Added phone to search
+            emp.salary.toLowerCase().includes(searchTerm) || // Added salary to search
+            emp.id.toString().includes(searchTerm)
+        );
+        displayEmployees(filteredEmployees);
+      }
+
+      // Initial setup and event listeners
+      document.addEventListener("DOMContentLoaded", () => {
+        initializeTheme(); // Set theme on load
+        displayEmployees(); // Initial display of employees
+
+        // Add event listener for theme toggle button
+        themeToggle.addEventListener("click", toggleTheme);
+      });
+    </script>
+  </body>
+</html>
